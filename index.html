@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Enrollment Form</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet"
+          href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+</head>
+
+<body onload="resetForm()">
+
+<div class="container">
+    <h2 class="text-center">Student Enrollment Form</h2>
+
+    <form id="studentForm">
+        <div class="form-group">
+            <label>Roll No</label>
+            <input type="text" id="rollNo" class="form-control" onblur="getStudent()">
+        </div>
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="fullName" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label>Class</label>
+            <input type="text" id="class" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label>Birth Date</label>
+            <input type="date" id="birthDate" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="address" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label>Enrollment Date</label>
+            <input type="date" id="enrollmentDate" class="form-control">
+        </div>
+
+        <div class="text-center">
+            <button type="button" id="saveBtn" class="btn btn-success"
+                    onclick="saveStudent()" disabled>Save</button>
+
+            <button type="button" id="updateBtn" class="btn btn-warning"
+                    onclick="updateStudent()" disabled>Update</button>
+
+            <button type="button" id="resetBtn" class="btn btn-danger"
+                    onclick="resetForm()" disabled>Reset</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const connToken = "90934852|-31949263821908221|90957956";
+    const dbName = "SCHOOL-DB";
+    const relName = "STUDENT-TABLE";
+    let recNo = 0;
+
+    function resetForm() {
+        $("#studentForm")[0].reset();
+
+        $("#rollNo").prop("disabled", false);
+        $("#fullName, #class, #birthDate, #address, #enrollmentDate")
+            .prop("disabled", true);
+
+        $("#saveBtn, #updateBtn, #resetBtn").prop("disabled", true);
+
+        $("#rollNo").focus();
+    }
+
+    function validate() {
+        if ($("#rollNo").val() === "" ||
+            $("#fullName").val() === "" ||
+            $("#class").val() === "" ||
+            $("#birthDate").val() === "" ||
+            $("#address").val() === "" ||
+            $("#enrollmentDate").val() === "") {
+            alert("All fields are mandatory");
+            return false;
+        }
+        return true;
+    }
+
+    function getStudent() {
+        let roll = $("#rollNo").val();
+        if (roll === "") return;
+
+        let req = {
+            token: connToken,
+            dbName: dbName,
+            cmd: "GET_BY_KEY",
+            rel: relName,
+            jsonStr: { rollNo: roll }
+        };
+
+        $.post("http://api.login2explore.com:5577/api/irl",
+            JSON.stringify(req),
+            function (res) {
+                if (res.status === 200) {
+                    recNo = res.data.rec_no;
+                    let d = res.data.record;
+
+                    $("#fullName").val(d.fullName);
+                    $("#class").val(d.class);
+                    $("#birthDate").val(d.birthDate);
+                    $("#address").val(d.address);
+                    $("#enrollmentDate").val(d.enrollmentDate);
+
+                    $("#rollNo").prop("disabled", true);
+                    $("#fullName, #class, #birthDate, #address, #enrollmentDate")
+                        .prop("disabled", false);
+
+                    $("#updateBtn, #resetBtn").prop("disabled", false);
+                    $("#saveBtn").prop("disabled", true);
+
+                    $("#fullName").focus();
+                } else {
+                    $("#fullName, #class, #birthDate, #address, #enrollmentDate")
+                        .prop("disabled", false);
+
+                    $("#saveBtn, #resetBtn").prop("disabled", false);
+                    $("#updateBtn").prop("disabled", true);
+
+                    $("#fullName").focus();
+                }
+            }
+        );
+    }
+
+    function saveStudent() {
+        if (!validate()) return;
+
+        let jsonData = {
+            rollNo: $("#rollNo").val(),
+            fullName: $("#fullName").val(),
+            class: $("#class").val(),
+            birthDate: $("#birthDate").val(),
+            address: $("#address").val(),
+            enrollmentDate: $("#enrollmentDate").val()
+        };
+
+        let req = {
+            token: connToken,
+            dbName: dbName,
+            cmd: "PUT",
+            rel: relName,
+            jsonStr: jsonData
+        };
+
+        $.post("http://api.login2explore.com:5577/api/iml",
+            JSON.stringify(req),
+            function () {
+                alert("Student Record Saved");
+                resetForm();
+            }
+        );
+    }
+
+    function updateStudent() {
+        if (!validate()) return;
+
+        let jsonData = {
+            fullName: $("#fullName").val(),
+            class: $("#class").val(),
+            birthDate: $("#birthDate").val(),
+            address: $("#address").val(),
+            enrollmentDate: $("#enrollmentDate").val()
+        };
+
+        let req = {
+            token: connToken,
+            dbName: dbName,
+            cmd: "UPDATE",
+            rel: relName,
+            jsonStr: {
+                rec_no: recNo,
+                data: jsonData
+            }
+        };
+
+        $.post("http://api.login2explore.com:5577/api/iml",
+            JSON.stringify(req),
+            function () {
+                alert("Student Record Updated");
+                resetForm();
+            }
+        );
+    }
+</script>
+
+</body>
+</html>
